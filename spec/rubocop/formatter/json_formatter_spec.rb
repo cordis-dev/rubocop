@@ -220,6 +220,10 @@ RSpec.describe RuboCop::Formatter::JSONFormatter do
         expect(hash[:correction][:safe]).to be(true)
       end
 
+      it 'reports the offense as fixable' do
+        expect(hash[:fixable]).to be(true)
+      end
+
       context 'when the cop is not safe to autocorrect' do
         let(:offense) do
           RuboCop::Cop::Offense.new(:convention, location, 'This is message', 'CopName',
@@ -228,6 +232,10 @@ RSpec.describe RuboCop::Formatter::JSONFormatter do
 
         it 'reports the correction as unsafe' do
           expect(hash[:correction][:safe]).to be(false)
+        end
+
+        it 'does not report the offense as fixable' do
+          expect(hash[:fixable]).to be(false)
         end
       end
 

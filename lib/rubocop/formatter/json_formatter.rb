@@ -89,7 +89,7 @@ module RuboCop
           cop_name:    offense.cop_name,
           corrected:   offense.corrected?,
           correctable: offense.correctable?,
-          fixable: offense.uncorrected?,
+          fixable:     offense.uncorrected? && offense.correction_safe,
           location:    hash_for_location(offense)
         }
 
