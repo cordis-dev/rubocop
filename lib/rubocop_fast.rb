@@ -56,6 +56,8 @@ module RuboCopFast
       LoadPath.setup(header)
       PatternCache.setup(header, body)
       Loader.setup(header, body)
+      # Stops RubyGems from aliasing Loader::Require as the original require, whose super fails on Ruby 3.4.13.
+      Kernel.alias_method(:gem_original_require, :require)
       Kernel.prepend(Loader::Require)
       require 'fiddle'
       Loader.enable_provide(header[:libruby])
@@ -106,6 +108,7 @@ module RuboCopFast
         @known = 0
         @lock = Thread::Mutex.new
         @unprovided = []
+        @provided = []
         sync
       end
 
@@ -145,6 +148,7 @@ module RuboCopFast
 
       # rb_provide registers the feature without the realpath rebuild a Ruby-level `$LOADED_FEATURES <<` causes.
       def provide(path)
+        @provided << path # rb_provide keeps a pointer into this string, so it must never be freed
         @provide.call(path)
         @known += 1
       end
