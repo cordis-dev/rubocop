@@ -1141,7 +1141,7 @@ RSpec.describe RuboCop::MCP::Server, :isolated_environment do
     before do
       File.write(file_path, '?a')
       # A sandbox denies the write with `EPERM` rather than `EACCES`.
-      allow(File).to receive(:binwrite).and_raise(Errno::EPERM)
+      allow(File).to receive(:write).and_raise(Errno::EPERM)
     end
 
     it 'returns operation not permitted error' do
@@ -1169,7 +1169,7 @@ RSpec.describe RuboCop::MCP::Server, :isolated_environment do
     before do
       File.write(file_path, '?a')
       # The disk fills up partway through, which truncates a file written in place.
-      allow(File).to receive(:binwrite).and_wrap_original do |write, path, content|
+      allow(File).to receive(:write).and_wrap_original do |write, path, content|
         write.call(path, content[0])
         raise Errno::ENOSPC
       end
@@ -1204,7 +1204,7 @@ RSpec.describe RuboCop::MCP::Server, :isolated_environment do
 
     before do
       File.write(file_path, '?a')
-      allow(File).to receive(:binwrite).and_raise(Errno::EROFS)
+      allow(File).to receive(:write).and_raise(Errno::EROFS)
     end
 
     it 'returns read-only file system error' do

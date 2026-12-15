@@ -461,9 +461,8 @@ RSpec.describe 'RuboCop::CLI options', :isolated_environment do # rubocop:disabl
     context 'when the config contains erb' do
       before do
         create_file('.rubocop.yml', <<~YAML)
-          Style/Encoding:
-            Exclude:
-              - "<%= 1 %>.rb"
+          <% if true %>
+          <% end %>
         YAML
       end
 

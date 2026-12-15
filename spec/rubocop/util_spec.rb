@@ -4,10 +4,10 @@ RSpec.describe RuboCop::Util, :isolated_environment do
   include FileHelper
 
   describe '.emulate_write_read_cycle' do
-    it 'leaves the source alone on Windows, since files are written in binary mode' do
+    it 'turns each LF into CRLF on Windows, as a text-mode write does' do
       allow(RuboCop::Platform).to receive(:windows?).and_return(true)
 
-      expect(described_class.emulate_write_read_cycle("a\nb\n")).to eq("a\nb\n")
+      expect(described_class.emulate_write_read_cycle("a\nb\n")).to eq("a\r\nb\r\n")
     end
 
     it 'leaves the source alone elsewhere' do
@@ -41,7 +41,7 @@ RSpec.describe RuboCop::Util, :isolated_environment do
     end
 
     it 'keeps the original contents and raises when the disk is full while writing the temporary file' do
-      allow(File).to receive(:binwrite).and_raise(Errno::ENOSPC)
+      allow(File).to receive(:write).and_raise(Errno::ENOSPC)
 
       expect do
         described_class.replace_file_contents(path, 'replaced')
@@ -51,8 +51,8 @@ RSpec.describe RuboCop::Util, :isolated_environment do
     end
 
     it 'falls back to a direct write when the temporary file cannot be created' do
-      allow(File).to receive(:binwrite).and_call_original
-      allow(File).to receive(:binwrite).with(
+      allow(File).to receive(:write).and_call_original
+      allow(File).to receive(:write).with(
         a_string_ending_with('.rubocop.tmp'), anything
       ).and_raise(Errno::EACCES)
 

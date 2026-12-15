@@ -29,7 +29,7 @@ module RuboCop
 
             resolve_plugins(rubocop_config, feature)
           else
-            load_installed_feature(path, config_dir, feature)
+            FeatureLoader.load(config_directory_path: config_dir, feature: feature)
           end
         end
       end
@@ -190,15 +190,6 @@ module RuboCop
     end
 
     private
-
-    # CodeFactor: a repository's own Ruby file is skipped, so the rest of the repository is
-    # still analysed.
-    def load_installed_feature(path, config_dir, feature)
-      FeatureLoader.load(config_directory_path: config_dir, feature: feature)
-    rescue InstalledCodeOnly::NotInstalledError
-      warn Rainbow("#{path}: Warning: #{feature} was not loaded, because only installed Ruby " \
-                   'code can be loaded.').yellow
-    end
 
     def defaults_with_preview(config, resolve_preview)
       defaults = ConfigLoader.default_configuration

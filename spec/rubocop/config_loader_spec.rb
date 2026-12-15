@@ -1053,12 +1053,8 @@ RSpec.describe RuboCop::ConfigLoader do
         end
       end
 
-      # CodeFactor: the gem is installed (on the load path), since a repository file isn't loaded.
       context 'when the gem is loaded' do
-        let(:load_dir) { Dir.pwd }
-
         before do
-          $LOAD_PATH.unshift(load_dir)
           create_file('third_party/gem.rb', <<~RUBY)
             module RuboCop
               module Cop
@@ -1071,13 +1067,11 @@ RSpec.describe RuboCop::ConfigLoader do
           RUBY
 
           create_file('.rubocop_with_require.yml', <<~YAML)
-            require: third_party/gem
+            require: ./third_party/gem
             Custom/Loop:
               Enabled: false
           YAML
         end
-
-        after { $LOAD_PATH.delete(load_dir) }
 
         it 'does not emit a warning' do
           expect do
@@ -1911,13 +1905,8 @@ RSpec.describe RuboCop::ConfigLoader do
         end
       end
 
-      # CodeFactor: the extension is installed (on the load path), since a repository file isn't
-      # loaded.
       context 'by an extension' do
-        let(:load_dir) { Dir.pwd }
-
         before do
-          $LOAD_PATH.unshift(load_dir)
           create_file('third_party.rb', <<~RUBY)
             module RuboCop
               module Custom
@@ -1938,7 +1927,7 @@ RSpec.describe RuboCop::ConfigLoader do
 
           create_file('.rubocop.yml', <<~YAML)
             require:
-              - third_party
+              - ./third_party.rb
 
             AllCops:
               DisabledByDefault: true
@@ -1947,8 +1936,6 @@ RSpec.describe RuboCop::ConfigLoader do
               Enabled: true
           YAML
         end
-
-        after { $LOAD_PATH.delete(load_dir) }
 
         it 'enables the cop' do
           expect(cop_enabled?('Custom/Cop')).to be true
@@ -1972,35 +1959,33 @@ RSpec.describe RuboCop::ConfigLoader do
       expect(configuration['Style/Encoding']).to eq('Enabled' => true)
     end
 
-    it 'does not run ERB in the configuration file' do
+    it 'does ERB pre-processing of the configuration file' do
+      %w[a.rb b.rb].each { |file| create_file(file, 'puts 1') }
       create_file(configuration_path, <<~YAML)
         Style/Encoding:
-          Enabled: true
+          Enabled: <%= 1 == 1 %>
           Exclude:
-            - "<%= File.write('erb_ran.txt', '') %>.rb"
+          <% Dir['*.rb'].sort.each do |name| %>
+            - <%= name %>
+          <% end %>
       YAML
       configuration = load_file
-      expect(File).not_to exist('erb_ran.txt')
-      expect(configuration['Style/Encoding']['Enabled']).to be(true)
+      expect(configuration['Style/Encoding'])
+        .to eq('Enabled' => true,
+               'Exclude' => [abs('a.rb'), abs('b.rb')])
     end
 
-    it 'says ERB is not evaluated when ERB control flow makes the file invalid YAML' do
-      create_file(configuration_path, <<~YAML)
-        <% if ENV['CI'] %>
-        inherit_from: .rubocop_todo.yml
-        <% end %>
+    it 'does ERB pre-processing of a configuration file in a subdirectory' do
+      create_file('dir/c.rb', 'puts 1')
+      create_file('dir/.rubocop.yml', <<~YAML)
+        Style/Encoding:
+          Exclude:
+          <% Dir['*.rb'].each do |name| %>
+            - <%= name %>
+          <% end %>
       YAML
-      expect { load_file }
-        .to raise_error(RuboCop::ValidationError, /mapping values.*ERB is not evaluated/)
-    end
-
-    it 'says ERB is not evaluated when a file of ERB tags is not a mapping' do
-      create_file(configuration_path, <<~YAML)
-        <% if true %>
-        <% end %>
-      YAML
-      expect { load_file }
-        .to raise_error(RuboCop::ValidationError, /Malformed configuration.*ERB is not evaluated/)
+      configuration = described_class.load_file('dir/.rubocop.yml')
+      expect(configuration['Style/Encoding']).to eq('Exclude' => [abs('dir/c.rb')])
     end
 
     it 'fails with a ValidationError when loading a malformed configuration file' do
@@ -2443,20 +2428,26 @@ RSpec.describe RuboCop::ConfigLoader do
     end
   end
 
-  # CodeFactor: a repository's own Ruby file is skipped instead of run.
   describe 'when a requirement is defined', :isolated_environment do
     let(:required_file_path) { './required_file.rb' }
 
     before do
       create_file('.rubocop.yml', ['require:', "  - #{required_file_path}"])
-      create_file(required_file_path, ['class MyRepositoryClass', 'end'])
+      create_file(required_file_path, ['class MyClass', 'end'])
     end
 
-    it 'skips the file with a warning' do
+    it 'requires the passed path' do
       config_path = described_class.configuration_file_for('.')
-      expect { described_class.configuration_from_file(config_path) }
-        .to output(/#{Regexp.escape(required_file_path)} was not loaded/).to_stderr
-      expect(defined?(MyRepositoryClass)).to be_nil
+      described_class.configuration_from_file(config_path)
+      expect(defined?(MyClass)).to eq('constant')
+    end
+
+    it 'uses paths relative to the .rubocop.yml, not cwd' do
+      config_path = described_class.configuration_file_for('.')
+      Dir.chdir '..' do
+        described_class.configuration_from_file(config_path)
+        expect(defined?(MyClass)).to eq('constant')
+      end
     end
   end
 

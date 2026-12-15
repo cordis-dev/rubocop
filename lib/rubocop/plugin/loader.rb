@@ -25,11 +25,6 @@ module RuboCop
             plugin_class = constantize_plugin_from(plugin_name, plugin_config)
 
             plugin_class.new(plugin_config)
-          # CodeFactor: a plugin in the repository is skipped, so the other plugins still run.
-          rescue InstalledCodeOnly::NotInstalledError
-            warn Rainbow("Warning: plugin #{plugin_name} was not loaded, because only installed " \
-                         'Ruby code can be loaded.').yellow
-            nil
           end
         end
 

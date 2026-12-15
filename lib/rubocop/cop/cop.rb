@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-autoload :URI, 'uri'
+require 'uri'
 require_relative 'legacy/corrections_proxy'
 
 module RuboCop

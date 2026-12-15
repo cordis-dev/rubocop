@@ -31,7 +31,7 @@ module RuboCop
 
       def find_project_root
         pwd = PathUtil.pwd
-        gems_file = find_last_file_upwards('.rubocop.yml', pwd)
+        gems_file = find_last_file_upwards('Gemfile', pwd) || find_last_file_upwards('gems.rb', pwd)
         return unless gems_file
 
         File.dirname(gems_file)

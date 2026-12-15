@@ -142,8 +142,6 @@ require_relative 'rubocop/todo_audit'
 require_relative 'rubocop/options'
 require_relative 'rubocop/remote_config'
 require_relative 'rubocop/target_ruby'
-require_relative 'rubocop/plain_yaml'
-require_relative 'rubocop/installed_code_only'
 require_relative 'rubocop/yaml_duplication_checker'
 require_relative 'rubocop/pending_cops_reporter'
 

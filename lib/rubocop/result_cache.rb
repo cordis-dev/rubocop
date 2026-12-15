@@ -1,8 +1,8 @@
 # frozen_string_literal: true
 
-autoload :Digest, 'digest'
-autoload :Find, 'find'
-autoload :Zlib, 'zlib'
+require 'digest/sha1'
+require 'find'
+require 'zlib'
 require_relative 'cache_config'
 
 module RuboCop

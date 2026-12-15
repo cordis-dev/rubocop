@@ -137,6 +137,7 @@ module RuboCop
       register_cop :Syntax, "#{__dir__}/lint/syntax"
       register_cop :ToEnumArguments, "#{__dir__}/lint/to_enum_arguments"
       register_cop :ToJSON, "#{__dir__}/lint/to_json"
+      register_cop :TodoComment, "#{__dir__}/lint/todo_comment"
       register_cop :TopLevelReturnWithArgument, "#{__dir__}/lint/top_level_return_with_argument"
       register_cop :TrailingCommaInAttributeDeclaration, "#{__dir__}/lint/trailing_comma_in_attribute_declaration"
       register_cop :TripleQuotes, "#{__dir__}/lint/triple_quotes"
