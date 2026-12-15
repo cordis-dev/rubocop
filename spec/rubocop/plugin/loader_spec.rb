@@ -29,5 +29,22 @@ RSpec.describe RuboCop::Plugin::Loader do
         end
       end
     end
+
+    # CodeFactor: a plugin in the repository is skipped instead of run.
+    context 'when the plugin is a repository file', :isolated_environment do
+      include FileHelper
+
+      let(:plugin_configs) do
+        [{ 'repository_plugin' => { 'require_path' => './repository_plugin.rb' } }]
+      end
+
+      before { create_file('repository_plugin.rb', "File.write('ran.txt', '')\n") }
+
+      it 'skips it with a warning' do
+        expect { plugins }.to output(/plugin repository_plugin was not loaded/).to_stderr
+        expect(plugins).to eq([])
+        expect(File).not_to exist('ran.txt')
+      end
+    end
   end
 end

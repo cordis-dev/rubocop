@@ -1053,8 +1053,12 @@ RSpec.describe RuboCop::ConfigLoader do
         end
       end
 
+      # CodeFactor: the gem is installed (on the load path), since a repository file isn't loaded.
       context 'when the gem is loaded' do
+        let(:load_dir) { Dir.pwd }
+
         before do
+          $LOAD_PATH.unshift(load_dir)
           create_file('third_party/gem.rb', <<~RUBY)
             module RuboCop
               module Cop
@@ -1067,11 +1071,13 @@ RSpec.describe RuboCop::ConfigLoader do
           RUBY
 
           create_file('.rubocop_with_require.yml', <<~YAML)
-            require: ./third_party/gem
+            require: third_party/gem
             Custom/Loop:
               Enabled: false
           YAML
         end
+
+        after { $LOAD_PATH.delete(load_dir) }
 
         it 'does not emit a warning' do
           expect do
@@ -1905,8 +1911,13 @@ RSpec.describe RuboCop::ConfigLoader do
         end
       end
 
+      # CodeFactor: the extension is installed (on the load path), since a repository file isn't
+      # loaded.
       context 'by an extension' do
+        let(:load_dir) { Dir.pwd }
+
         before do
+          $LOAD_PATH.unshift(load_dir)
           create_file('third_party.rb', <<~RUBY)
             module RuboCop
               module Custom
@@ -1927,7 +1938,7 @@ RSpec.describe RuboCop::ConfigLoader do
 
           create_file('.rubocop.yml', <<~YAML)
             require:
-              - ./third_party.rb
+              - third_party
 
             AllCops:
               DisabledByDefault: true
@@ -1936,6 +1947,8 @@ RSpec.describe RuboCop::ConfigLoader do
               Enabled: true
           YAML
         end
+
+        after { $LOAD_PATH.delete(load_dir) }
 
         it 'enables the cop' do
           expect(cop_enabled?('Custom/Cop')).to be true
@@ -2430,26 +2443,20 @@ RSpec.describe RuboCop::ConfigLoader do
     end
   end
 
+  # CodeFactor: a repository's own Ruby file is skipped instead of run.
   describe 'when a requirement is defined', :isolated_environment do
     let(:required_file_path) { './required_file.rb' }
 
     before do
       create_file('.rubocop.yml', ['require:', "  - #{required_file_path}"])
-      create_file(required_file_path, ['class MyClass', 'end'])
+      create_file(required_file_path, ['class MyRepositoryClass', 'end'])
     end
 
-    it 'requires the passed path' do
+    it 'skips the file with a warning' do
       config_path = described_class.configuration_file_for('.')
-      described_class.configuration_from_file(config_path)
-      expect(defined?(MyClass)).to eq('constant')
-    end
-
-    it 'uses paths relative to the .rubocop.yml, not cwd' do
-      config_path = described_class.configuration_file_for('.')
-      Dir.chdir '..' do
-        described_class.configuration_from_file(config_path)
-        expect(defined?(MyClass)).to eq('constant')
-      end
+      expect { described_class.configuration_from_file(config_path) }
+        .to output(/#{Regexp.escape(required_file_path)} was not loaded/).to_stderr
+      expect(defined?(MyRepositoryClass)).to be_nil
     end
   end
 
